@@ -1,0 +1,1660 @@
+[
+    {
+        "id": "b3224b1e01f8c0a0",
+        "type": "tab",
+        "label": "IoT Air Quality (compact)",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "06997e4e8a2283ad",
+        "type": "ui_ui_control",
+        "z": "b3224b1e01f8c0a0",
+        "name": "",
+        "events": "all",
+        "x": 755.0001678466797,
+        "y": 92.00011444091797,
+        "wires": [
+            [
+                "0c637ae4f8c73eae",
+                "fn_status_init"
+            ]
+        ]
+    },
+    {
+        "id": "f356740e203c3a4a",
+        "type": "inject",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Init (on start)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.3,
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 135.0001678466797,
+        "y": 92.00011444091797,
+        "wires": [
+            [
+                "f2fea14efa26d902"
+            ]
+        ]
+    },
+    {
+        "id": "f2fea14efa26d902",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Reset + defaults",
+        "func": "// users demo\nif (!flow.get('users')) flow.set('users', {\n    admin: { pass: '123456' }, user1: { pass: '1111' }\n});\nflow.set('auth', false);\nflow.set('current_user', null);\nflow.set('login', {});\nflow.set('changepw', {});\nif (!flow.get('auto_cfg')) flow.set('auto_cfg', {\n    enable: true, on_th: { aqi: 100, pm25: 35, gas: 150 }, off_th: { aqi: 80, pm25: 20, gas: 100 }, min_on_ms: 0\n});\n\n// Chỉ hiện Login, ẩn tất cả tab khác (kể cả ChangePassword)\nreturn {\n    payload: {\n        tab: 'Login',\n        tabs: { show: ['Login'], hide: ['Dashboard', 'Controls', 'User', 'ChangePassword'] },\n        group: {\n            show: ['Login_Login'],\n            hide: [\n                'Dashboard_Gas', 'Dashboard_Dust',\n                'Controls_Controls',\n                'User_Change Password', 'User_Logout', 'User_Log',\n                'ChangePassword_ChangePass'\n            ]\n        }\n    }\n};\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 385.0001678466797,
+        "y": 92.00011444091797,
+        "wires": [
+            [
+                "06997e4e8a2283ad"
+            ]
+        ]
+    },
+    {
+        "id": "0c637ae4f8c73eae",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Enforce auth (no auto-tab)",
+        "func": "// Nhận sự kiện từ ui_ui_control\nif (!msg || !msg.payload) return null;\n\nconst ev = msg.payload.event || msg.event;\nconst tab = msg.payload.tab || msg.tab;\n\n// --- Khi vừa connect, vẫn giữ logic cũ ---\nif (ev === 'connect') {\n  if (flow.get('auth') === true) {\n    return {\n      payload: {\n        tab: 'Dashboard',\n        tabs: { show: ['Dashboard', 'Controls', 'User'], hide: ['Login', 'ChangePassword'] },\n        group: {\n          show: ['Dashboard_Gas', 'Dashboard_Dust', 'Controls_Controls', 'User_Change Password', 'User_Logout', 'User_Log'],\n          hide: ['Login_Login', 'ChangePass']\n        }\n      }\n    };\n  } else {\n    return {\n      payload: {\n        tab: 'Login',\n        tabs: { show: ['Login'], hide: ['Dashboard', 'Controls', 'User', 'ChangePassword'] },\n        group: {\n          show: ['Login_Login'],\n          hide: ['Dashboard_Gas', 'Dashboard_Dust', 'Controls_Controls', 'User_Change Password', 'User_Logout', 'User_Log', 'ChangePass']\n        }\n      }\n    };\n  }\n}\n\n// --- Nếu chuyển sang tab ChangePassword: ẩn hết tab khác ---\nif (tab === 'ChangePassword' || ev === 'tabchange' && msg.payload.tab === 'ChangePassword') {\n  return {\n    payload: {\n      tabs: { show: ['ChangePassword'], hide: ['Login', 'Dashboard', 'Controls', 'User'] },\n      group: { // chỉ hiện group của tab ChangePassword (đổi đúng tên group nếu khác)\n        show: ['ChangePass'],\n        hide: ['Login_Login', 'Dashboard_Gas', 'Dashboard_Dust', 'Controls_Controls', 'User_Change Password', 'User_Logout', 'User_Log']\n      }\n    }\n  };\n}\n\n// --- Khi rời tab ChangePassword: khôi phục theo trạng thái đăng nhập ---\nif (ev === 'tabchange' || ev === 'viewchange' || typeof tab === 'string') {\n  if (flow.get('auth') === true) {\n    return {\n      payload: {\n        tabs: { show: ['Dashboard', 'Controls', 'User'], hide: ['Login', 'ChangePassword'] },\n        group: {\n          show: ['Dashboard_Gas', 'Dashboard_Dust', 'Controls_Controls', 'User_Change Password', 'User_Logout', 'User_Log'],\n          hide: ['Login_Login', 'ChangePass']\n        }\n      }\n    };\n  } else {\n    return {\n      payload: {\n        tab: 'Login',\n        tabs: { show: ['Login'], hide: ['Dashboard', 'Controls', 'User', 'ChangePassword'] },\n        group: {\n          show: ['Login_Login'],\n          hide: ['Dashboard_Gas', 'Dashboard_Dust', 'Controls_Controls', 'User_Change Password', 'User_Logout', 'User_Log', 'ChangePass']\n        }\n      }\n    };\n  }\n}\n\nreturn null;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1002.0001831054688,
+        "y": 94.00009727478027,
+        "wires": [
+            [
+                "06997e4e8a2283ad"
+            ]
+        ]
+    },
+    {
+        "id": "086420d51824df69",
+        "type": "ui_text_input",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Username",
+        "label": "Username",
+        "tooltip": "",
+        "group": "grpLogin",
+        "order": 1,
+        "width": "6",
+        "height": "1",
+        "passthru": true,
+        "mode": "text",
+        "delay": "",
+        "topic": "username",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 122.00018310546875,
+        "y": 134.00009727478027,
+        "wires": [
+            [
+                "a5fd0311fde8a632"
+            ]
+        ]
+    },
+    {
+        "id": "5249dfe50124101d",
+        "type": "ui_text_input",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Password",
+        "label": "Password",
+        "tooltip": "",
+        "group": "grpLogin",
+        "order": 2,
+        "width": "6",
+        "height": "1",
+        "passthru": true,
+        "mode": "password",
+        "delay": "",
+        "topic": "password",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 112.00018310546875,
+        "y": 174.00009727478027,
+        "wires": [
+            [
+                "a5fd0311fde8a632"
+            ]
+        ]
+    },
+    {
+        "id": "a5fd0311fde8a632",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Save creds → flow",
+        "func": "let login=flow.get('login')||{}; login[msg.topic]=msg.payload; flow.set('login',login); return null;",
+        "outputs": 0,
+        "x": 402.00018310546875,
+        "y": 154.00009727478027,
+        "wires": []
+    },
+    {
+        "id": "73277ccdc72721cc",
+        "type": "ui_button",
+        "z": "b3224b1e01f8c0a0",
+        "group": "grpLogin",
+        "order": 3,
+        "width": "6",
+        "height": "1",
+        "label": "LOGIN",
+        "icon": "login",
+        "x": 72.00018310546875,
+        "y": 254.00009727478027,
+        "wires": [
+            [
+                "94f7eab7d3e80812"
+            ]
+        ]
+    },
+    {
+        "id": "6ccfba9449c7a42f",
+        "type": "ui_text",
+        "z": "b3224b1e01f8c0a0",
+        "group": "grpLogin",
+        "order": 4,
+        "width": "6",
+        "height": "1",
+        "name": "login msg",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "x": 892.0001831054688,
+        "y": 234.00009727478027,
+        "wires": []
+    },
+    {
+        "id": "94f7eab7d3e80812",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Validate login (only show/hide)",
+        "func": "const users = flow.get('users') || {};\nconst login = flow.get('login') || {};\nconst u = (login.username || '').trim();\nconst p = (login.password || '').trim();\nconst acc = users[u];\n\nif (acc && p === String(acc.pass)) {\n  flow.set('auth', true);\n  flow.set('current_user', u);\n\n  node.send([{ payload: 'Login thành công!' }, null, null, null, null]);\n\n  setTimeout(() => {\n    node.send([null, {\n      payload: {\n        tab: 'Dashboard',\n        tabs: { show: ['Dashboard', 'Controls', 'User'], hide: ['Login', 'ChangePassword'] },\n        group: {\n          show: [\n            'Dashboard_Gas', 'Dashboard_Dust',\n            'Controls_Controls',\n            'User_Change Password', 'User_Logout', 'User_Log'\n          ],\n          hide: ['Login_Login', 'ChangePassword_ChangePass']\n        }\n      }\n    }, null, null, null]);\n  }, 300);\n\n  setTimeout(() => {\n    node.send([null, null,\n      { payload: '', _clear: true },\n      { payload: '', _clear: true },\n      { payload: '' }\n    ]);\n  }, 350);\n  return null;\n}\nflow.set('auth', false);\nreturn [{ payload: 'Sai username hoặc password!' }, null, null, null, null];\n",
+        "outputs": 5,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 301.99997329711914,
+        "y": 239.0000343322754,
+        "wires": [
+            [
+                "6ccfba9449c7a42f"
+            ],
+            [
+                "06997e4e8a2283ad",
+                "6f67bae9e20f3a22"
+            ],
+            [
+                "086420d51824df69"
+            ],
+            [
+                "5249dfe50124101d"
+            ],
+            [
+                "6ccfba9449c7a42f"
+            ]
+        ]
+    },
+    {
+        "id": "28d8b1bbf9091062",
+        "type": "inject",
+        "z": "b3224b1e01f8c0a0",
+        "name": "poll 2s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "2",
+        "once": true,
+        "onceDelay": "0.3",
+        "payload": "",
+        "payloadType": "date",
+        "x": 931.9999732971191,
+        "y": 179.0000343322754,
+        "wires": [
+            [
+                "e4e758003d05fc08"
+            ]
+        ]
+    },
+    {
+        "id": "e4e758003d05fc08",
+        "type": "http request",
+        "z": "b3224b1e01f8c0a0",
+        "name": "RTDB GET",
+        "method": "GET",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "https://data-c20b1-default-rtdb.asia-southeast1.firebasedatabase.app/air_quality_logs/.json",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 1121.9999732971191,
+        "y": 179.0000343322754,
+        "wires": [
+            [
+                "905c185e1c452930"
+            ]
+        ]
+    },
+    {
+        "id": "905c185e1c452930",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Process data + auto",
+        "func": "// Out1: AQI (gauge), Out2: GAS, Out3: PM2.5, Out4: control\nfunction pickRecord(payload) {\n  if (typeof payload === 'string') {\n    try { payload = JSON.parse(payload); } catch (e) { node.warn('Bad JSON'); return null; }\n  }\n  if (Array.isArray(payload)) {\n    if (!payload.length) return null;\n    let latest = payload[payload.length - 1];\n    for (const r of payload) { if ((+r.ts || 0) > (+latest.ts || 0)) latest = r; }\n    return latest;\n  }\n  if (payload && typeof payload === 'object') {\n    const ks = Object.keys(payload);\n    const keyed = ks.length > 0 && ks.every(k => /^\\d+$/.test(k)) && typeof payload[ks[0]] === 'object';\n    if (keyed) {\n      const max = ks.map(Number).sort((a, b) => a - b).pop();\n      const rec = payload[String(max)] || {};\n      if (rec.ts == null) rec.ts = max;\n      return rec;\n    }\n    return payload;\n  }\n  return null;\n}\n\nlet rec = pickRecord(msg.payload);\nif (!rec) return null;\n\nlet aqi = Number(rec.aqi ?? rec.AQI);\nlet pm25 = Number(rec.pm25 ?? rec.pm2_5 ?? rec.PM2_5);\nlet gas = (rec.gas != null) ? Number(rec.gas) : NaN;\n\nlet ts = Number(rec.ts || rec.timestamp || 0);\nif (!ts) ts = Date.now();\nif (ts < 1e12) ts *= 1000;\n\n// Out1: AQI (gauge) | Out2: GAS | Out3: PM2.5 | Out4: control\nreturn [\n  { topic: 'AQI', payload: aqi },                 // <-- gauge\n  (isFinite(gas) ? { topic: 'GAS', payload: gas, ts } : null),\n  { topic: 'PM2.5', payload: pm25, ts },\n];",
+        "outputs": 3,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1360,
+        "y": 160,
+        "wires": [
+            [
+                "adec04c16266078d",
+                "fa129d3adb8138ba"
+            ],
+            [
+                "7f9bc9aa40d117b4"
+            ],
+            [
+                "86ba22e72c9ede5a"
+            ]
+        ]
+    },
+    {
+        "id": "7f9bc9aa40d117b4",
+        "type": "ui_chart",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Gas",
+        "group": "grpGas",
+        "order": 1,
+        "width": 12,
+        "height": 7,
+        "label": "Gas (ppm)",
+        "chartType": "line",
+        "xformat": "HH:mm:ss",
+        "nodata": "",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": "",
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1682.0001831054688,
+        "y": 154.00009727478027,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "86ba22e72c9ede5a",
+        "type": "ui_chart",
+        "z": "b3224b1e01f8c0a0",
+        "name": "PM2.5",
+        "group": "grpDust",
+        "order": 1,
+        "width": 12,
+        "height": 7,
+        "label": "PM2.5 (µg/m³)",
+        "chartType": "line",
+        "xformat": "HH:mm:ss",
+        "nodata": "",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": "",
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1682.0001831054688,
+        "y": 194.00009727478027,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7d8b5b0977b9e063",
+        "type": "ui_text_input",
+        "z": "b3224b1e01f8c0a0",
+        "name": "PM2.5 Threshold",
+        "label": "PM2.5 Threshold (µg/m³)",
+        "tooltip": "",
+        "group": "grpCtrl",
+        "order": 1,
+        "width": 6,
+        "height": "",
+        "passthru": true,
+        "mode": "number",
+        "delay": "",
+        "topic": "pm25_th",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 208.00010681152344,
+        "y": 776.9999904632568,
+        "wires": [
+            [
+                "22a7039ecb7a4712",
+                "7735b1590231e6be",
+                "0c4105bef327ae28"
+            ]
+        ]
+    },
+    {
+        "id": "e37fb5d8322f0885",
+        "type": "ui_text_input",
+        "z": "b3224b1e01f8c0a0",
+        "name": "GAS Threshold",
+        "label": "GAS Threshold (ppm)",
+        "tooltip": "",
+        "group": "grpCtrl",
+        "order": 2,
+        "width": 6,
+        "height": "",
+        "passthru": true,
+        "mode": "number",
+        "delay": "",
+        "topic": "gas_th",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 198.00010681152344,
+        "y": 816.9999904632568,
+        "wires": [
+            [
+                "22a7039ecb7a4712",
+                "41ec99eab5b7ac6c",
+                "0c4105bef327ae28"
+            ]
+        ]
+    },
+    {
+        "id": "22a7039ecb7a4712",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Update thresholds",
+        "func": "let cfg=flow.get('auto_cfg')||{enable:true,on_th:{aqi:100,pm25:35,gas:150},off_th:{aqi:80,pm25:20,gas:100},min_on_ms:0}; const v=Number(msg.payload);\nif(msg.topic==='pm25_th' && !isNaN(v)){ cfg.on_th.pm25=v; cfg.off_th.pm25=Math.max(0,v-10);} \nif(msg.topic==='gas_th' && !isNaN(v)){ cfg.on_th.gas=v; cfg.off_th.gas=Math.max(0,v-50);} \nflow.set('auto_cfg',cfg); return {payload:`Saved: PM2.5(ON>=${cfg.on_th.pm25},OFF<=${cfg.off_th.pm25}), GAS(ON>=${cfg.on_th.gas},OFF<=${cfg.off_th.gas})`};",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 368.00010681152344,
+        "y": 896.9999904632568,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5d3d5f6cebf67f5d",
+        "type": "ui_switch",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Auto Mode",
+        "label": "Auto Mode",
+        "tooltip": "",
+        "group": "grpCtrl",
+        "order": 3,
+        "width": 6,
+        "height": "",
+        "passthru": true,
+        "decouple": "false",
+        "topic": "auto_enable",
+        "topicType": "str",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": true,
+        "className": "",
+        "x": 891.0000991821289,
+        "y": 327.0000538825989,
+        "wires": [
+            [
+                "824c37130b7a91c7",
+                "33999a56d4b8a97c",
+                "6b6905b303ac09a4",
+                "ce73a6d7d68eedd2"
+            ]
+        ]
+    },
+    {
+        "id": "824c37130b7a91c7",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Flip auto_cfg.enable",
+        "func": "let cfg=flow.get('auto_cfg')||{enable:true,on_th:{aqi:100,pm25:35,gas:150},off_th:{aqi:80,pm25:20,gas:100},min_on_ms:0}; cfg.enable=(msg.payload===\"ON\"); flow.set('auto_cfg',cfg); return {payload:`AutoMode: ${cfg.enable?'ON':'OFF'}`};",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1140,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ee79860c16518816",
+        "type": "ui_switch",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Purifier",
+        "label": "Purifier",
+        "tooltip": "",
+        "group": "grpCtrl",
+        "order": 4,
+        "width": 6,
+        "height": "",
+        "passthru": true,
+        "decouple": "false",
+        "topic": "air_purifier",
+        "topicType": "str",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": true,
+        "className": "",
+        "x": 1600,
+        "y": 280,
+        "wires": [
+            [
+                "0549a174df4d7f4e",
+                "63522bde439437ae",
+                "f67db66f5329cd30",
+                "7e6763fcbd0b819a",
+                "fn_status_text"
+            ]
+        ]
+    },
+    {
+        "id": "0549a174df4d7f4e",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Require auth",
+        "func": "if(flow.get('auth')===true) return msg; node.status({fill:'red',shape:'ring',text:'Not logged in'}); return null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1890,
+        "y": 360,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "d28faf0f4b10fc07",
+        "type": "ui_button",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Logout",
+        "group": "98295bf80c4dbd30",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Logout",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "logout",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 105.00016784667969,
+        "y": 372.00011444091797,
+        "wires": [
+            [
+                "6f7d1826c59316ca"
+            ]
+        ]
+    },
+    {
+        "id": "8d0180b39887aff0",
+        "type": "ui_text_input",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Current",
+        "label": "Current password",
+        "tooltip": "",
+        "group": "e08159dca50ec889",
+        "order": 1,
+        "width": 6,
+        "height": "",
+        "passthru": true,
+        "mode": "password",
+        "delay": "",
+        "topic": "curr",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 125.00016784667969,
+        "y": 482.00011444091797,
+        "wires": [
+            [
+                "52e3d985ca40331c"
+            ]
+        ]
+    },
+    {
+        "id": "054b8115443c9fbf",
+        "type": "ui_text_input",
+        "z": "b3224b1e01f8c0a0",
+        "name": "New",
+        "label": "New password",
+        "tooltip": "",
+        "group": "e08159dca50ec889",
+        "order": 2,
+        "width": 6,
+        "height": "",
+        "passthru": true,
+        "mode": "password",
+        "delay": "",
+        "topic": "new",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 115.00016784667969,
+        "y": 522.000114440918,
+        "wires": [
+            [
+                "52e3d985ca40331c"
+            ]
+        ]
+    },
+    {
+        "id": "c680ee79b4b54e8d",
+        "type": "ui_text_input",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Confirm",
+        "label": "Confirm new password",
+        "tooltip": "",
+        "group": "e08159dca50ec889",
+        "order": 3,
+        "width": 6,
+        "height": "",
+        "passthru": true,
+        "mode": "password",
+        "delay": "",
+        "topic": "new2",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 125.00016784667969,
+        "y": 562.000114440918,
+        "wires": [
+            [
+                "52e3d985ca40331c"
+            ]
+        ]
+    },
+    {
+        "id": "52e3d985ca40331c",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Save change-pw inputs",
+        "func": "let cp=flow.get('changepw')||{}; if(msg._clear) return null; cp[msg.topic]=msg.payload; flow.set('changepw',cp); return null;",
+        "outputs": 0,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 375.0001678466797,
+        "y": 522.000114440918,
+        "wires": []
+    },
+    {
+        "id": "53ca500eb73a985c",
+        "type": "ui_button",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Apply",
+        "group": "e08159dca50ec889",
+        "order": 5,
+        "width": 6,
+        "height": "",
+        "passthru": false,
+        "label": "Apply",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "done",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 105.00016784667969,
+        "y": 612.000114440918,
+        "wires": [
+            [
+                "0a178af76d5c44b6"
+            ]
+        ]
+    },
+    {
+        "id": "2083bb4acc0467a8",
+        "type": "ui_text",
+        "z": "b3224b1e01f8c0a0",
+        "group": "e08159dca50ec889",
+        "order": 4,
+        "width": 6,
+        "height": "",
+        "name": "",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 702.0001831054688,
+        "y": 614.0000972747803,
+        "wires": []
+    },
+    {
+        "id": "0a178af76d5c44b6",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Validate & change password",
+        "func": "if (flow.get('auth') !== true) return [{ payload: 'Please login first.' }, null, null, null, null, null];\n\nconst user = flow.get('current_user');\nconst users = flow.get('users') || {};\nconst acc = users[user];\nif (!user || !acc) return [{ payload: 'Không xác định được người dùng.' }, null, null, null, null, null];\n\nconst cp = flow.get('changepw') || {};\nconst curr = (cp.curr || '').trim();\nconst n1 = (cp.new || '').trim();\nconst n2 = (cp.new2 || '').trim();\n\nif (!curr || !n1 || !n2) return [{ payload: 'Vui lòng điền đủ 3 ô.' }, null, null, null, null, null];\nif (curr !== String(acc.pass)) return [{ payload: 'Current password không đúng.' }, null, null, null, null, null];\nif (n1.length < 4) return [{ payload: 'Mật khẩu mới tối thiểu 4 ký tự.' }, null, null, null, null, null];\nif (n1 !== n2) return [{ payload: 'Xác nhận mật khẩu mới không khớp.' }, null, null, null, null, null];\n\nacc.pass = n1;\nusers[user] = acc;\nflow.set('users', users);          // <— QUAN TRỌNG: lưu lại\nflow.set('auth', false);\nflow.set('current_user', null);\n\nconst ui = {\n    payload: {\n        tab: 'Login',\n        tabs: { show: ['Login'], hide: ['Dashboard', 'Controls', 'User', 'ChangePassword'] },\n        group: {\n            show: ['Login_Login'],\n            hide: [\n                'Dashboard_Gas', 'Dashboard_Dust',\n                'Controls_Controls',\n                'User_Change Password', 'User_Logout', 'User_Log',\n                'ChangePassword_ChangePass'\n            ]\n        }\n    }\n};\n\nreturn [\n    { payload: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.' },\n    ui,\n    { payload: '', _clear: true },\n    { payload: '', _clear: true },\n    { payload: '', _clear: true },\n    { payload: '' }\n];\n",
+        "outputs": 6,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 375.0001678466797,
+        "y": 612.000114440918,
+        "wires": [
+            [
+                "2083bb4acc0467a8",
+                "6bcd8047f49a626e"
+            ],
+            [
+                "06997e4e8a2283ad"
+            ],
+            [
+                "8d0180b39887aff0"
+            ],
+            [
+                "054b8115443c9fbf"
+            ],
+            [
+                "c680ee79b4b54e8d"
+            ],
+            [
+                "2083bb4acc0467a8"
+            ]
+        ]
+    },
+    {
+        "id": "6f7d1826c59316ca",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Logout",
+        "func": "flow.set('auth', false);\nflow.set('current_user', null);\n\nreturn [\n  {\n    payload: {\n      tab: 'Login',\n      tabs: { show: ['Login'], hide: ['Dashboard', 'Controls', 'User', 'ChangePassword'] },\n      group: {\n        show: ['Login_Login'],\n        hide: [\n          'Dashboard_Gas', 'Dashboard_Dust',\n          'Controls_Controls',\n          'User_Change Password', 'User_Logout', 'User_Log',\n          'ChangePassword_ChangePass'\n        ]\n      }\n    }\n  },\n  { payload: '', _clear: true },\n  { payload: '', _clear: true },\n  { payload: '' }\n];\n",
+        "outputs": 4,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 322.00018310546875,
+        "y": 334.0000972747803,
+        "wires": [
+            [
+                "06997e4e8a2283ad"
+            ],
+            [
+                "086420d51824df69"
+            ],
+            [
+                "5249dfe50124101d"
+            ],
+            [
+                "6ccfba9449c7a42f"
+            ]
+        ]
+    },
+    {
+        "id": "7735b1590231e6be",
+        "type": "mqtt out",
+        "z": "b3224b1e01f8c0a0",
+        "name": "pm25_th",
+        "topic": "home/airguardian/pm25_threshold",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "178cc87262a4105c",
+        "x": 418.00010681152344,
+        "y": 776.9999904632568,
+        "wires": []
+    },
+    {
+        "id": "41ec99eab5b7ac6c",
+        "type": "mqtt out",
+        "z": "b3224b1e01f8c0a0",
+        "name": "gas_th",
+        "topic": "home/airguardian/gas_threshold",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "178cc87262a4105c",
+        "x": 428.00010681152344,
+        "y": 836.9999904632568,
+        "wires": []
+    },
+    {
+        "id": "33999a56d4b8a97c",
+        "type": "mqtt out",
+        "z": "b3224b1e01f8c0a0",
+        "name": "automode",
+        "topic": "home/airguardian/automode",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "178cc87262a4105c",
+        "x": 1120,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "63522bde439437ae",
+        "type": "mqtt out",
+        "z": "b3224b1e01f8c0a0",
+        "name": "control",
+        "topic": "home/airguardian/control",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "178cc87262a4105c",
+        "x": 1821.9999732971191,
+        "y": 239.0000343322754,
+        "wires": []
+    },
+    {
+        "id": "adec04c16266078d",
+        "type": "ui_gauge",
+        "z": "b3224b1e01f8c0a0",
+        "name": "AQI",
+        "group": "17afe6961caf9426",
+        "order": 1,
+        "width": 6,
+        "height": 3,
+        "gtype": "gage",
+        "title": "AQI",
+        "label": "",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "500",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 1682.0001831054688,
+        "y": 114.00009727478027,
+        "wires": []
+    },
+    {
+        "id": "f67db66f5329cd30",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Log",
+        "func": "// Nhận msg từ: (a) auto-control (topic='air_purifier') hoặc (b) công tắc tay UI\n// Xuất ra: số 1 (ON), 0 (OFF) + ts cho chart\n\nconst s = String(msg.payload).toUpperCase();\nlet v;\nif (s === 'ON') v = 1;\nelse if (s === 'OFF') v = 0;\nelse if (msg.payload === 1 || msg.payload === 0) v = Number(msg.payload);\nelse return null;\n\n// Timestamp ưu tiên msg.ts (từ luồng auto), nếu không có thì dùng Date.now()\nconst ts = Number(msg.ts || msg.timestamp || Date.now());\n\n// Chống trùng log (khi auto đẩy vào switch và switch phát lại)\nlet last = flow.get('log_last_state');\nif (last === v) return null;\nflow.set('log_last_state', v);\n\n// Cho chart: payload số, kèm ts\nreturn { topic: 'Purifier', payload: v, ts };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1950,
+        "y": 300,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "b562e0ebcc0fdd13",
+        "type": "ui_button",
+        "z": "b3224b1e01f8c0a0",
+        "name": "",
+        "group": "e08159dca50ec889",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "Back",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 282.00018310546875,
+        "y": 474.0000972747803,
+        "wires": [
+            [
+                "ddfa631efe0bb4eb"
+            ]
+        ]
+    },
+    {
+        "id": "02afd51e4c2b31fb",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "ChangePassword",
+        "func": "return {\n  payload: {\n    tab: 'ChangePassword',\n    tabs: { show:['Dashboard','Controls','User','ChangePassword'], hide:['Login'] },\n    group: {\n      show: ['ChangePassword_ChangePass'],\n      hide: [] // có thể ẩn 'User_Change Password','User_Log','User_Logout' nếu muốn\n    }\n  }\n};\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 382.00018310546875,
+        "y": 414.0000972747803,
+        "wires": [
+            [
+                "06997e4e8a2283ad"
+            ]
+        ]
+    },
+    {
+        "id": "63eac03bb6ec459a",
+        "type": "ui_button",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Change Password",
+        "group": "f260a5a413da9749",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Change Password",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 142.00018310546875,
+        "y": 414.0000972747803,
+        "wires": [
+            [
+                "02afd51e4c2b31fb"
+            ]
+        ]
+    },
+    {
+        "id": "ddfa631efe0bb4eb",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Back",
+        "func": "return {\n    payload: {\n        tab: 'User',\n        tabs: { show: ['Dashboard', 'Controls', 'User'], hide: ['Login', 'ChangePassword'] },\n        group: {\n            hide: ['ChangePassword_ChangePass'],\n            show: ['User_Change Password', 'User_Logout', 'User_Log']\n        }\n    }\n};\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 392.00018310546875,
+        "y": 474.0000972747803,
+        "wires": [
+            [
+                "06997e4e8a2283ad"
+            ]
+        ]
+    },
+    {
+        "id": "ui_status_text",
+        "type": "ui_text",
+        "z": "b3224b1e01f8c0a0",
+        "group": "grpStatus",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "name": "Purifier status",
+        "label": "Purifier",
+        "format": "{{msg.payload}}",
+        "layout": "",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 1960,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "fn_status_text",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Switch ➜ Status text",
+        "func": "const s = String(msg.payload).toUpperCase();\nlet on;\nif (s==='ON' || s==='1' || s==='TRUE') on = true;\nelse if (s==='OFF' || s==='0' || s==='FALSE') on = false;\nelse return null;\n// lưu state để dùng khi client connect lại\nflow.set('purifier_state', on ? 'ON' : 'OFF');\nreturn { payload: 'Purifier: ' + (on ? 'ON' : 'OFF') };\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1640,
+        "y": 420,
+        "wires": [
+            [
+                "ui_status_text"
+            ]
+        ]
+    },
+    {
+        "id": "fn_status_init",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Init status on connect",
+        "func": "// Out1 -> Purifier status text, Out2 -> Auto mode status text\nif (msg.payload && msg.payload.event === 'connect') {\n  const st = String(flow.get('purifier_state') || 'OFF').toUpperCase();\n  const cfg = flow.get('auto_cfg') || { enable: true };\n\n  return [\n    { payload: `Purifier: ${st}` },\n    { payload: `Auto Mode: ${cfg.enable ? 'ON' : 'OFF'}` }\n  ];\n}\nreturn null;",
+        "outputs": 2,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 791.9999732971191,
+        "y": 479.0000343322754,
+        "wires": [
+            [
+                "ui_status_text"
+            ],
+            [
+                "375d8cb9af61ad4c"
+            ]
+        ]
+    },
+    {
+        "id": "375d8cb9af61ad4c",
+        "type": "ui_text",
+        "z": "b3224b1e01f8c0a0",
+        "group": "grpStatus",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "AutroMode Status",
+        "label": "AutoMode",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 1410,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "6b6905b303ac09a4",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "Auto",
+        "func": "// Nhận từ công tắc Auto Mode (true/false) hoặc chuỗi ON/OFF\nconst v = msg.payload;\nconst on =\n    v === true || v === 1 ||\n    String(v).toUpperCase() === 'ON';\n\nreturn { payload: `Auto Mode: ${on ? 'ON' : 'OFF'}` };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 380,
+        "wires": [
+            [
+                "375d8cb9af61ad4c"
+            ]
+        ]
+    },
+    {
+        "id": "cdcf44922fc07aa5",
+        "type": "http request",
+        "z": "b3224b1e01f8c0a0",
+        "name": "",
+        "method": "POST",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "https://data-c20b1-default-rtdb.asia-southeast1.firebasedatabase.app/user_logs.json?auth=AIzaSyAJJH9Il0Cy33ulUF7DcXoIbW9GHk6AEiI",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 1210,
+        "y": 540,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "a8d3dc0957762d9c",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "History ",
+        "func": "function toSec(t) { t = Number(t || Date.now()); return (t < 1e12) ? t : Math.floor(t / 1000); }\n\nconst action = String(msg.action || '').trim();\nif (!action) return null;\n\nconst tsSec = toSec(msg.ts);\nmsg.headers = { 'Content-Type': 'application/json' };\n\nmsg.payload = JSON.stringify({ action, ts: tsSec });\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1040,
+        "y": 540,
+        "wires": [
+            [
+                "cdcf44922fc07aa5"
+            ]
+        ]
+    },
+    {
+        "id": "6f67bae9e20f3a22",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "LoginAction",
+        "func": "if (flow.get('auth') === true) {\n    return { action: 'Login', ts: Date.now() };\n}\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 520,
+        "wires": [
+            [
+                "a8d3dc0957762d9c"
+            ]
+        ]
+    },
+    {
+        "id": "6bcd8047f49a626e",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "ChangePasswordAction",
+        "func": "const s = String(msg.payload || '');\nif (s.startsWith('Đổi mật khẩu thành công')) {\n    return { action: 'ChangePassword', ts: Date.now() };\n}\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 741.9999732971191,
+        "y": 559.0000343322754,
+        "wires": [
+            [
+                "a8d3dc0957762d9c"
+            ]
+        ]
+    },
+    {
+        "id": "7e6763fcbd0b819a",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "History - Purifier",
+        "func": "// Nhận msg.payload: 'ON'|'OFF' (có thể kèm msg.ts từ auto)\nconst s = String(msg.payload).toUpperCase();\nlet action = (s === 'ON') ? 'PurifierOn' : (s === 'OFF') ? 'PurifierOff' : null;\nif (!action) return null;\n\nreturn { action, ts: (msg.ts || Date.now()) };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 820,
+        "y": 440,
+        "wires": [
+            [
+                "a8d3dc0957762d9c"
+            ]
+        ]
+    },
+    {
+        "id": "ce73a6d7d68eedd2",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "History - Automode",
+        "func": "// Nhận từ UI switch: msg.payload === true/false\nlet action = (msg.payload === true) ? 'AutoModeOn'\n    : (msg.payload === false) ? 'AutoModeOff'\n        : null;\nif (!action) return null;\n\nreturn { action, ts: Date.now() };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1070,
+        "y": 440,
+        "wires": [
+            [
+                "a8d3dc0957762d9c"
+            ]
+        ]
+    },
+    {
+        "id": "0c4105bef327ae28",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "History - Threshold",
+        "func": "// Nhận từ UI: msg.topic = 'pm25_th' | 'gas_th'\nlet action = null;\nif (msg.topic === 'pm25_th') action = 'ChangeThresholdPM25';\nelse if (msg.topic === 'gas_th') action = 'ChangeThresholdGAS';\nif (!action) return null;\n\nreturn { action, ts: Date.now() };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1030,
+        "y": 600,
+        "wires": [
+            [
+                "a8d3dc0957762d9c"
+            ]
+        ]
+    },
+    {
+        "id": "37d53a035ec5e4f9",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "History -> Log",
+        "func": "// In:  msg.payload = JSON từ Firebase /history\n// Out: msg.payload = mảng rows [{time, action}]\n\nlet raw = msg.payload;\nif (typeof raw === 'string') {\n    try { raw = JSON.parse(raw); } catch (e) { node.warn('Bad JSON'); return null; }\n}\nif (!raw || typeof raw !== 'object') return null;\n\n// Gom về list\nlet list = [];\nif (Array.isArray(raw)) {\n    list = raw.filter(Boolean);\n} else {\n    for (const [k, v] of Object.entries(raw)) {\n        if (v && typeof v === 'object') {\n            const ts = Number(v.ts ?? k);\n            list.push({ ...v, ts });\n        }\n    }\n}\n\n// Lọc hợp lệ + sort mới → cũ\nlist = list\n    .filter(r => r.action && Number.isFinite(r.ts))\n    .sort((a, b) => b.ts - a.ts);\n\n// Map CHỈ 2 trường: time, action\nconst rows = list.map(r => {\n    const ms = (r.ts < 1e12 ? r.ts * 1000 : r.ts);\n    const time = new Date(ms).toLocaleString();\n    return { time, action: r.action };\n});\n\nmsg.payload = rows;\nreturn msg;\n\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1380,
+        "y": 680,
+        "wires": [
+            [
+                "0a74e3b459ea41e1"
+            ]
+        ]
+    },
+    {
+        "id": "0a74e3b459ea41e1",
+        "type": "ui_table",
+        "z": "b3224b1e01f8c0a0",
+        "group": "23e8b755caa7235d",
+        "name": "",
+        "order": 1,
+        "width": "12",
+        "height": "5",
+        "columns": [
+            {
+                "field": "time",
+                "title": "Time",
+                "width": "",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "action",
+                "title": "Action",
+                "width": "",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            }
+        ],
+        "outputs": 0,
+        "cts": false,
+        "x": 1590,
+        "y": 680,
+        "wires": []
+    },
+    {
+        "id": "45a046dbfe01615f",
+        "type": "inject",
+        "z": "b3224b1e01f8c0a0",
+        "name": "poll 5s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "6",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.3",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 960,
+        "y": 680,
+        "wires": [
+            [
+                "2b1d89a23ecdcf75"
+            ]
+        ]
+    },
+    {
+        "id": "2b1d89a23ecdcf75",
+        "type": "http request",
+        "z": "b3224b1e01f8c0a0",
+        "name": "DataLog",
+        "method": "GET",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "https://data-c20b1-default-rtdb.asia-southeast1.firebasedatabase.app/user_logs.json?auth=AIzaSyAJJH9Il0Cy33ulUF7DcXoIbW9GHk6AEiI",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 1160,
+        "y": 680,
+        "wires": [
+            [
+                "37d53a035ec5e4f9"
+            ]
+        ]
+    },
+    {
+        "id": "79793c7d78395ffb",
+        "type": "mqtt in",
+        "z": "b3224b1e01f8c0a0",
+        "name": "",
+        "topic": "home/airguardian/controlWeb",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "178cc87262a4105c",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 1360,
+        "y": 420,
+        "wires": [
+            [
+                "fn_status_text"
+            ]
+        ]
+    },
+    {
+        "id": "fa129d3adb8138ba",
+        "type": "function",
+        "z": "b3224b1e01f8c0a0",
+        "name": "function 1",
+        "func": "function getAirQualityStatus(aqi) {\n    if (isNaN(aqi)) return \"Unknown\";\n    if (aqi <= 50) return \"Good\";\n    if (aqi <= 100) return \"Moderate\";\n    if (aqi <= 150) return \"Unhealthy for Sensitive Groups\";\n    if (aqi <= 200) return \"Unhealthy\";\n    if (aqi <= 300) return \"Very Unhealthy\";\n    return \"Hazardous\";\n}\nlet aqi = msg.payload\n\n// Gọi hàm đánh giá\nlet status = getAirQualityStatus(aqi);\n\n// Trả ra 2 output: \n// Out1: giá trị số cho gauge\n// Out2: chuỗi status cho text node\nreturn { topic: \"Air quality\", payload: status };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1510,
+        "y": 60,
+        "wires": [
+            [
+                "bfcd939e70fba3a3"
+            ]
+        ]
+    },
+    {
+        "id": "bfcd939e70fba3a3",
+        "type": "ui_text",
+        "z": "b3224b1e01f8c0a0",
+        "group": "17afe6961caf9426",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Air quality",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 1680,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "6e98a8b95569e87d",
+        "type": "ui_spacer",
+        "z": "b3224b1e01f8c0a0",
+        "name": "spacer",
+        "group": "f260a5a413da9749",
+        "order": 1,
+        "width": 12,
+        "height": 1
+    },
+    {
+        "id": "1fa18838f32535a7",
+        "type": "ui_spacer",
+        "z": "b3224b1e01f8c0a0",
+        "name": "spacer",
+        "group": "f260a5a413da9749",
+        "order": 2,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "17e7e9233737a0c3",
+        "type": "ui_spacer",
+        "z": "b3224b1e01f8c0a0",
+        "name": "spacer",
+        "group": "f260a5a413da9749",
+        "order": 4,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "16ea6e150b6212fb",
+        "type": "ui_spacer",
+        "z": "b3224b1e01f8c0a0",
+        "name": "spacer",
+        "group": "98295bf80c4dbd30",
+        "order": 1,
+        "width": 12,
+        "height": 1
+    },
+    {
+        "id": "ba2828d836a31ea0",
+        "type": "ui_spacer",
+        "z": "b3224b1e01f8c0a0",
+        "name": "spacer",
+        "group": "98295bf80c4dbd30",
+        "order": 2,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "503324c1d5729e29",
+        "type": "ui_spacer",
+        "z": "b3224b1e01f8c0a0",
+        "name": "spacer",
+        "group": "98295bf80c4dbd30",
+        "order": 4,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "grpLogin",
+        "type": "ui_group",
+        "name": "Login",
+        "tab": "tLogin",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "grpGas",
+        "type": "ui_group",
+        "name": "Gas",
+        "tab": "tDash",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "grpDust",
+        "type": "ui_group",
+        "name": "Dust",
+        "tab": "tDash",
+        "order": 2,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "grpCtrl",
+        "type": "ui_group",
+        "name": "Controls",
+        "tab": "tControls",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "98295bf80c4dbd30",
+        "type": "ui_group",
+        "name": "Logout",
+        "tab": "b542c3158a66968d",
+        "order": 3,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "e08159dca50ec889",
+        "type": "ui_group",
+        "name": "ChangePass",
+        "tab": "7ada2977228ec6e8",
+        "order": 1,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "178cc87262a4105c",
+        "type": "mqtt-broker",
+        "name": "mqtt",
+        "broker": "test.mosquitto.org",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "17afe6961caf9426",
+        "type": "ui_group",
+        "name": "AQI",
+        "tab": "tDash",
+        "order": 3,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "f260a5a413da9749",
+        "type": "ui_group",
+        "name": "Change Password",
+        "tab": "b542c3158a66968d",
+        "order": 2,
+        "disp": true,
+        "width": 12,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "grpStatus",
+        "type": "ui_group",
+        "name": "Status",
+        "tab": "tDash",
+        "order": 5,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "23e8b755caa7235d",
+        "type": "ui_group",
+        "name": "Log",
+        "tab": "b542c3158a66968d",
+        "order": 1,
+        "disp": true,
+        "width": 16,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "tLogin",
+        "type": "ui_tab",
+        "name": "Login",
+        "icon": "lock",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "tDash",
+        "type": "ui_tab",
+        "name": "Dashboard",
+        "icon": "dashboard",
+        "order": 2,
+        "disabled": false,
+        "hidden": true
+    },
+    {
+        "id": "tControls",
+        "type": "ui_tab",
+        "name": "Controls",
+        "icon": "dashboard",
+        "order": 3,
+        "disabled": false,
+        "hidden": true
+    },
+    {
+        "id": "b542c3158a66968d",
+        "type": "ui_tab",
+        "name": "User",
+        "icon": "person",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "7ada2977228ec6e8",
+        "type": "ui_tab",
+        "name": "ChangePassword",
+        "icon": "vpn_key",
+        "disabled": false,
+        "hidden": false
+    }
+]
